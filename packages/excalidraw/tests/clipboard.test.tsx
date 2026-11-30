@@ -353,10 +353,29 @@ describe("paste text as a single element", () => {
 
       // below it as it is before the paste, beside it as it is after
       const text = await pasteAt(350);
+      // The stats-panel measurement renders the text synchronously, but its
+      // history entry is captured by the subsequent React update.
+      await waitFor(() => {
+        expect(h.history.undoStack.length).toBe(undoSteps + 1);
+      });
       expect(text.width).toBeLessThanOrEqual(maxWidthBesideStats);
       expect(getRight(text)).toBeLessThanOrEqual(
         700 - TEXT_VIEWPORT_PADDING + 0.01,
       );
+      Keyboard.undo();
+      expect(h.elements.filter((element) => !element.isDeleted)).toEqual([]);
+
+      Keyboard.redo();
+      expect(h.elements.filter((element) => !element.isDeleted)).toEqual([
+        expect.objectContaining({
+          id: text.id,
+          x: text.x,
+          y: text.y,
+          width: text.width,
+          height: text.height,
+          text: text.text,
+        }),
+      ]);
       expect(h.history.undoStack.length).toBe(undoSteps + 1);
     });
   });
